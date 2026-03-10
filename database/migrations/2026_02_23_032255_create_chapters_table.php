@@ -22,7 +22,7 @@ return new class extends Migration
             $table->foreignId('story_id')->constrained()->cascadeOnDelete(); // Thuộc bộ truyện nào
             $table->unsignedInteger('chapter_number');                       // Số thứ tự chương
             $table->string('title')->nullable();                             // Tiêu đề chương (nullable vì có thể chỉ có số)
-            $table->longText('content');                                     // Nội dung đầy đủ chương
+            $table->string('content_path');                                  // Đường dẫn tương đối file nội dung chương
             $table->unsignedInteger('word_count')->default(0);               // Số từ (ước lượng thời gian đọc)
             $table->unsignedBigInteger('view_count')->default(0);            // Lượt xem chương
             $table->boolean('is_vip')->default(false);                       // Chương VIP (cần coin/premium)

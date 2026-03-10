@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'sync_api_token' => env('SYNC_API_TOKEN'),
+
 ];

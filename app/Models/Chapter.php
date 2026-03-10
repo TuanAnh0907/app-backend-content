@@ -26,7 +26,7 @@ class Chapter extends Model
         'story_id',
         'chapter_number',
         'title',
-        'content',
+        'content_path',
         'word_count',
         'view_count',
         'is_vip',

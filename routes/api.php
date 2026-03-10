@@ -14,14 +14,26 @@
  */
 
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Auth\GuestController;
 use App\Http\Controllers\Api\V1\Chapter\ChapterController;
 use App\Http\Controllers\Api\V1\Genre\GenreController;
 use App\Http\Controllers\Api\V1\Library\LibraryController;
 use App\Http\Controllers\Api\V1\Story\StoryController;
+use App\Http\Controllers\Api\V1\Sync\SyncController;
 use App\Http\Controllers\Api\V1\User\UserController;
+use App\Http\Middleware\CheckSyncApiKey;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+
+    // ── Sync Data from Crawler ────────────────────────────────────
+    Route::middleware([CheckSyncApiKey::class])->prefix('sync')->group(function () {
+        Route::post('/story',   [SyncController::class, 'syncStory']);
+        Route::post('/chapter', [SyncController::class, 'syncChapter']);
+    });
+
+    // ── Guest Session (Device App ID) ─────────────────────────────
+    Route::post('/init-guest', [GuestController::class, 'initGuest']);
 
     // ── Auth (không phải resource) ────────────────────────────────
     Route::prefix('auth')->group(function () {
@@ -34,29 +46,21 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-    // ── Public: Stories (apiResource: index + show) ───────────────
-    // GET /api/v1/stories          → StoryController@index
-    // GET /api/v1/stories/{story}  → StoryController@show  (bind by slug)
-    Route::apiResource('stories', StoryController::class)
-        ->only(['index', 'show']);
+    // ── Truy cập công khai có gắn Guest Token ─────────────────────
+    Route::middleware(['guest.token'])->group(function () {
+        // Public: Stories
+        Route::apiResource('stories', StoryController::class)->only(['index', 'show']);
 
-    // Chapters lồng trong stories
-    // GET /api/v1/stories/{story}/chapters                     → index
-    // GET /api/v1/stories/{story}/chapters/{chapterNumber}     → show (custom)
-    Route::prefix('stories/{story}/chapters')->group(function () {
-        Route::get('/',                 [ChapterController::class, 'index']);
-        Route::get('/{chapterNumber}',  [ChapterController::class, 'show'])
-            ->whereNumber('chapterNumber');
+        // Chapters
+        Route::prefix('stories/{story}/chapters')->group(function () {
+            Route::get('/',                 [ChapterController::class, 'index']);
+            Route::get('/{chapterNumber}',  [ChapterController::class, 'show'])->whereNumber('chapterNumber');
+        });
+
+        // Public: Genres
+        Route::apiResource('genres', GenreController::class)->only(['index']);
+        Route::get('genres/{genre}/stories', [GenreController::class, 'stories']);
     });
-
-    // ── Public: Genres (apiResource: index) ───────────────────────
-    // GET /api/v1/genres           → GenreController@index
-    Route::apiResource('genres', GenreController::class)
-        ->only(['index']);
-
-    // Extra: truyện theo thể loại — không nằm trong apiResource
-    // GET /api/v1/genres/{genre}/stories
-    Route::get('genres/{genre}/stories', [GenreController::class, 'stories']);
 
     // ── Auth Required ─────────────────────────────────────────────
     Route::middleware('auth:sanctum')->group(function () {
